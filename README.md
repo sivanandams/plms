@@ -31,12 +31,13 @@ npx netlify-cli deploy --prod
 
 ## Use
 
-- Log in: `https://tmsbot.com/login`. Username is `admin` (or your `ADMIN_USER`), password is your `ADMIN_PASSWORD`.
-  Going to `/admin` while logged out sends you to the login page. You stay logged in for 7 days; `/logout` logs out.
-  Changing `ADMIN_PASSWORD` logs out every existing session.
-- Admin: `https://tmsbot.com/admin` → drop `.html` files.
-- Public list: `https://tmsbot.com/`
-- Each page: `https://tmsbot.com/1.html`, `/2.html`, …
+- Go to your site: you'll see the login page. Username is `admin` (or your `ADMIN_USER`),
+  password is your `ADMIN_PASSWORD`. You stay logged in for 7 days.
+- After logging in you land on the **home page**, which lists every page in order.
+- The **Admin** button on the home page opens the upload screen; its **Home** button takes you back.
+- **Log out** is in the top bar. Changing `ADMIN_PASSWORD` logs out every existing session.
+- Each page lives at `/1.html`, `/2.html`, … Those links stay public so you can share them;
+  only the home page and admin need a login.
 
 ## Notes
 
