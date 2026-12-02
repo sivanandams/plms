@@ -106,6 +106,9 @@ const baseCss = `
   .nav .spacer{flex:1}
   .pill{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;backdrop-filter:blur(8px);transition:.15s}
   .pill:hover{border-color:var(--mint);color:var(--teal)}
+  .pill.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 8px 20px -10px rgba(15,155,142,.8)}
+  .pill.primary:hover{color:#fff;filter:saturate(1.1);transform:translateY(-1px)}
+  .nav{flex-wrap:wrap}
 
   main{max-width:1040px;margin:0 auto;padding:24px 24px 80px}
   h1{font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.03em;margin:0 0 8px;font-weight:800}
@@ -132,6 +135,8 @@ const baseCss = `
 
 const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 const blobs = `<div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>`;
+const plusSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+const homeSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>`;
 const arrowSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 const head = (title, css = "") =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2dd4a7"><title>${esc(title)}</title>${FONT}<style>${baseCss}${css}</style></head>`;
@@ -147,12 +152,12 @@ function indexPage(meta) {
     .map((p) => `<li><span class="n">${p.n}</span><a href="/${p.n}.html">${esc(p.title)}</a><span class="url">/${p.n}.html</span><span class="arrow">${arrowSvg}</span></li>`)
     .join("");
   return `${head(name)}<body>${blobs}
-${nav(`<a class="pill" href="/admin">Admin</a>`)}
+${nav(`<a class="pill primary" href="/admin">${plusSvg}Admin</a><a class="pill" href="/logout">Log out</a>`)}
 <main>
   <span class="count">${pages.length} page${pages.length === 1 ? "" : "s"} published</span>
   <h1><span class="grad-text">${esc(name)}</span></h1>
   <p class="sub">All learning pages, in the order they were published.</p>
-  ${items ? `<ol class="list">${items}</ol>` : `<div class="empty"><b>Nothing here yet</b>New pages will show up here as soon as they're published.</div>`}
+  ${items ? `<ol class="list">${items}</ol>` : `<div class="empty"><b>Nothing here yet</b>Use the <a href="/admin">Admin</a> button to publish your first page.</div>`}
 </main>
 <footer>© ${new Date().getFullYear()} ${esc(name)}</footer>
 </body></html>`;
@@ -188,7 +193,7 @@ function loginPage(error = "") {
 <form class="card" method="post" action="/login">
   <span class="mark">${esc(initials(name))}</span>
   <h1>Welcome back</h1>
-  <p class="sub">Log in to manage <b>${esc(name)}</b></p>
+  <p class="sub">Log in to continue to <b>${esc(name)}</b></p>
   ${notSet ? `<div class="err">ADMIN_PASSWORD isn't set in Netlify environment variables yet.</div>` : ""}
   ${error ? `<div class="err">${esc(error)}</div>` : ""}
   <label for="u">Username</label>
@@ -203,7 +208,6 @@ function loginPage(error = "") {
     <button class="toggle" type="button" onclick="const i=document.getElementById('p');const s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'Hide':'Show'">Show</button>
   </div>
   <button class="btn" type="submit">Log in</button>
-  <a class="back" href="/">← Back to home</a>
 </form></body></html>`;
 }
 
@@ -220,7 +224,7 @@ function adminPage() {
   .del{position:relative;z-index:1;border:1px solid #fdd5cf;background:#fff;border-radius:999px;padding:5px 14px;color:var(--coral);font-size:13px;font-weight:600;flex:none}
   .del:hover{background:#fff1ef}
 `)}<body>${blobs}
-${nav(`<a class="pill" href="/">View site</a><a class="pill" href="/logout">Log out</a>`)}
+${nav(`<a class="pill" href="/">${homeSvg}Home</a><a class="pill" href="/logout">Log out</a>`)}
 <main>
 <h1>Publish a <span class="grad-text">page</span></h1><p class="sub">Drop standalone .html files (max ~5 MB each). Each one gets the next number.</p>
 <div id="drop"><div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><strong>Drop .html files here</strong>or <label>browse your computer<input id="pick" type="file" accept=".html,.htm,text/html" multiple hidden></label></div>
@@ -267,6 +271,7 @@ export default async (req) => {
   const p = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
   try {
     if (req.method === "GET" && (p === "/" || p === "/index.html")) {
+      if (!(await isAdmin(req))) return redirect("/login");
       return html(indexPage(await loadMeta()), 200, { "Cache-Control": "no-store" });
     }
 
@@ -278,14 +283,14 @@ export default async (req) => {
     }
 
     if (p === "/login" && req.method === "GET") {
-      if (await isAdmin(req)) return redirect("/admin");
+      if (await isAdmin(req)) return redirect("/");
       return html(loginPage(), 200, { "Cache-Control": "no-store" });
     }
 
     if (p === "/login" && req.method === "POST") {
       const form = await req.formData();
       if (checkCredentials(form.get("username"), form.get("password"))) {
-        return redirect("/admin", { "Set-Cookie": await makeSessionCookie() });
+        return redirect("/", { "Set-Cookie": await makeSessionCookie() });
       }
       await new Promise((r) => setTimeout(r, 600)); // slow down password guessing
       return html(loginPage("Wrong username or password."), 401, { "Cache-Control": "no-store" });
@@ -299,6 +304,7 @@ export default async (req) => {
     }
 
     if (p === "/api/pages" && req.method === "GET") {
+      if (!(await isAdmin(req))) return unauthorized();
       const meta = await loadMeta();
       return json(meta.pages.slice().sort((a, b) => a.n - b.n));
     }
