@@ -217,42 +217,117 @@ function loginPage(error = "") {
 
 function promptPage() {
   const name = SITE_NAME();
-  const shown = esc(INTERVIEW_PROMPT).replace(/\[[^\]\n]+\]/g, (m) => `<span class="ph">${m}</span>`);
   return `${head(`Prompt · ${name}`, `
-  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#f0fdf8,#eff9ff);border-radius:var(--radius) var(--radius) 0 0}
-  .bar .t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--teal)}
+  .wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px;align-items:start}
   .box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
-  pre{margin:0;padding:22px 24px;white-space:pre-wrap;word-wrap:break-word;font:13.5px/1.7 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--ink);max-height:none}
-  .ph{background:#fef9c3;color:#854d0e;border-radius:4px;padding:1px 3px}
-  .copy{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:9px 18px;background:var(--grad);color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 20px -10px rgba(15,155,142,.8);transition:.15s}
+  .form{padding:22px;position:sticky;top:18px}
+  .form h2{font-size:16px;margin:0 0 4px}.form .hint{color:var(--mut);font-size:13px;margin:0 0 18px}
+  .f{margin-bottom:16px}
+  .f label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+  .f label em{font-style:normal;font-weight:500;color:var(--mut)}
+  .f input{width:100%;font:inherit;font-size:15px;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;background:#fbfefd;color:var(--ink);transition:.15s}
+  .f input:focus{outline:none;border-color:var(--mint);background:#fff;box-shadow:0 0 0 4px rgba(45,212,167,.18)}
+  .f input.missing{border-color:#fcd34d;background:#fffbeb}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600;color:var(--mut)}
+  .chip:hover,.chip.on{border-color:var(--mint);color:var(--teal);background:#effbf7}
+  .status{font-size:13px;margin:4px 0 14px;color:var(--mut);display:flex;align-items:center;gap:8px}
+  .status .dot{width:8px;height:8px;border-radius:50%;background:#fbbf24;flex:none}
+  .status.ok .dot{background:var(--mint)}
+  .copy{width:100%;display:inline-flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:12px;padding:13px 18px;background:var(--grad);color:#fff;font-weight:700;font-size:15px;box-shadow:0 10px 22px -10px rgba(15,155,142,.8);transition:.15s}
   .copy:hover{transform:translateY(-1px);filter:saturate(1.1)}
   .copy.done{background:var(--teal)}
-  .tip{color:var(--mut);font-size:14px;margin:14px 2px 0}
-  .tip .ph{font-family:"JetBrains Mono",monospace;font-size:12.5px}
+  .reset{display:block;margin:12px auto 0;border:0;background:none;color:var(--mut);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .reset:hover{color:var(--coral)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#f0fdf8,#eff9ff);border-radius:var(--radius) var(--radius) 0 0}
+  .bar .t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--teal)}
+  .bar .mini{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--teal);display:inline-flex;gap:6px;align-items:center}
+  .bar .mini:hover{border-color:var(--mint)}
+  pre{margin:0;padding:22px 24px;white-space:pre-wrap;word-wrap:break-word;font:13.5px/1.7 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+  .ph{background:#fef3c7;color:#92400e;border-radius:4px;padding:1px 3px}
+  .fill{background:#d1fae5;color:#065f46;border-radius:4px;padding:1px 3px;font-weight:600}
+  @media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.form{position:static}}
   @media (max-width:600px){pre{padding:16px;font-size:12.5px}}
 `)}<body>${blobs}
 ${nav(`<a class="pill" href="/">${homeSvg}Home</a><a class="pill primary" href="/admin">${plusSvg}Admin</a><a class="pill" href="/logout">Log out</a>`)}
 <main>
   <h1>Interview prep <span class="grad-text">prompt</span></h1>
-  <p class="sub">Copy this, fill in the highlighted placeholders, and attach the JD and your resume.</p>
-  <div class="box">
-    <div class="bar"><span class="t">${promptSvg}Prompt</span><button class="copy" id="copy" type="button">${copySvg}<span>Copy</span></button></div>
-    <pre id="prompt">${shown}</pre>
+  <p class="sub">Fill in the details, check the preview, then copy. Attach the JD and your resume when you paste it.</p>
+  <div class="wrap">
+    <form class="box form" id="form" autocomplete="off" onsubmit="return false">
+      <h2>Your interview</h2><p class="hint">The preview updates as you type.</p>
+      <div class="f"><label for="role">Role</label><input id="role" placeholder="e.g. Performance Test Lead" required></div>
+      <div class="f"><label for="company">Company / industry <em>optional</em></label><input id="company" placeholder="e.g. Barclays · Banking"></div>
+      <div class="f"><label for="date">Interview date</label><input id="date" type="date" required></div>
+      <div class="row">
+        <div class="f"><label for="hours">Prep hours</label><input id="hours" type="number" min="0.5" max="40" step="0.5" value="6" required></div>
+        <div class="f"><label for="qs">Mock questions</label><input id="qs" value="25–30" required></div>
+      </div>
+      <div class="chips" id="hourChips" style="margin:-8px 0 18px">
+        ${[1, 2, 3, 6, 8].map((h) => `<button type="button" class="chip" data-h="${h}">${h}h</button>`).join("")}
+      </div>
+      <div class="status" id="status"><span class="dot"></span><span></span></div>
+      <button class="copy" id="copy" type="button">${copySvg}<span>Copy prompt</span></button>
+      <button class="reset" id="reset" type="button">Clear form</button>
+    </form>
+    <div class="box">
+      <div class="bar"><span class="t">${promptSvg}Preview</span><button class="mini" id="copy2" type="button">${copySvg}<span>Copy</span></button></div>
+      <pre id="preview"></pre>
+    </div>
   </div>
-  <p class="tip">Placeholders to replace: <span class="ph">[ROLE]</span> <span class="ph">[COMPANY / INDUSTRY, if known]</span> <span class="ph">[DATE]</span> <span class="ph">[N HOURS]</span> <span class="ph">[25–30]</span> <span class="ph">[N]</span></p>
 </main>
 <script>
-const text=${JSON.stringify(INTERVIEW_PROMPT).replace(/</g, "\\u003c")};
-const btn=document.getElementById('copy'),label=btn.querySelector('span');
-btn.addEventListener('click',async()=>{
+const TEMPLATE=${JSON.stringify(INTERVIEW_PROMPT).replace(/</g, "\\u003c")};
+const $=id=>document.getElementById(id);
+const F={role:$('role'),company:$('company'),date:$('date'),hours:$('hours'),qs:$('qs')};
+const KEY='tmsbot.promptForm';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved)for(const k in F)if(saved[k]!=null)F[k].value=saved[k]}catch{}
+
+function fmtDate(v){if(!v)return'';const d=new Date(v+'T00:00:00');return isNaN(d)?v:d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function fmtHours(v){const n=parseFloat(v);if(!(n>0))return null;const t=String(+n.toFixed(2));return{n:t,long:t+(n===1?' hour':' hours')}}
+
+// Build segments: plain text, filled values, or still-missing placeholders
+function build(){
+  const v={role:F.role.value.trim(),company:F.company.value.trim(),date:fmtDate(F.date.value),hours:fmtHours(F.hours.value),qs:F.qs.value.trim()};
+  let t=TEMPLATE;
+  if(!v.company)t=t.replace(' at [COMPANY / INDUSTRY, if known]','');
+  const map={'[ROLE]':v.role,'[COMPANY / INDUSTRY, if known]':v.company,'[DATE]':v.date,'[N HOURS]':v.hours&&v.hours.long,'[N]':v.hours&&v.hours.n,'[25–30]':v.qs};
+  const segs=[];let last=0;
+  t.replace(/\\[[^\\]\\n]+\\]/g,(m,i)=>{segs.push({text:t.slice(last,i)});const val=map[m];segs.push(val?{text:val,fill:1}:{text:m,ph:1});last=i+m.length;return m});
+  segs.push({text:t.slice(last)});
+  return{segs,v};
+}
+function render(){
+  const {segs,v}=build();
+  $('preview').innerHTML=segs.map(s=>s.fill?'<span class="fill">'+esc(s.text)+'</span>':s.ph?'<span class="ph">'+esc(s.text)+'</span>':esc(s.text)).join('');
+  const missing=[!v.role&&'role',!v.date&&'date',!v.hours&&'hours',!v.qs&&'questions'].filter(Boolean);
+  F.role.classList.toggle('missing',!v.role);F.date.classList.toggle('missing',!v.date);F.hours.classList.toggle('missing',!v.hours);F.qs.classList.toggle('missing',!v.qs);
+  const st=$('status');st.classList.toggle('ok',!missing.length);
+  st.lastElementChild.textContent=missing.length?'Still to fill: '+missing.join(', '):'All set, ready to copy';
+  document.querySelectorAll('#hourChips .chip').forEach(c=>c.classList.toggle('on',parseFloat(F.hours.value)===+c.dataset.h));
+  try{const o={};for(const k in F)o[k]=F[k].value;localStorage.setItem(KEY,JSON.stringify(o))}catch{}
+}
+const plain=()=>build().segs.map(s=>s.text).join('');
+
+async function copy(btn){
+  const label=btn.querySelector('span'),orig=label.textContent,text=plain();
+  if(/\\[[^\\]\\n]+\\]/.test(text)&&!confirm('Some placeholders are still empty. Copy anyway?'))return;
   let ok=false;
   try{await navigator.clipboard.writeText(text);ok=true}catch{
     try{const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch{}
   }
   label.textContent=ok?'Copied!':'Press Ctrl+C';btn.classList.toggle('done',ok);
-  if(!ok){const r=document.createRange();r.selectNodeContents(document.getElementById('prompt'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
-  setTimeout(()=>{label.textContent='Copy';btn.classList.remove('done')},2000);
-});
+  if(!ok){const r=document.createRange();r.selectNodeContents($('preview'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+  setTimeout(()=>{label.textContent=orig;btn.classList.remove('done')},2000);
+}
+for(const k in F)F[k].addEventListener('input',render);
+$('hourChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){F.hours.value=c.dataset.h;render()}});
+$('copy').addEventListener('click',()=>copy($('copy')));
+$('copy2').addEventListener('click',()=>copy($('copy2')));
+$('reset').addEventListener('click',()=>{F.role.value=F.company.value=F.date.value='';F.hours.value='6';F.qs.value='25–30';render();F.role.focus()});
+render();
 </script>
 </body></html>`;
 }
