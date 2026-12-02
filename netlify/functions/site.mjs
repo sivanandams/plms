@@ -134,9 +134,13 @@ const baseCss = `
 `;
 
 const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+const INTERVIEW_PROMPT = "I have an interview for [ROLE] at [COMPANY / INDUSTRY, if known] on [DATE].\nAttached: the job description and my resume.\n\nCreate a single self-contained HTML file (no external libraries or CDNs) with\n[N HOURS] of interview preparation material, tailored to this JD and my resume.\n\nCONTENT\n1. Start with a plan-overview table: each study block, its time in minutes and\n   why it matters. Block times must add up exactly to [N HOURS].\n2. Block 1: decode the JD. Map each accountability to evidence from my resume,\n   list my honest gaps with a \"bridge statement\" for each, and write a\n   90-second opening pitch.\n3. One block per key topic in the JD, with the most time on my biggest gaps.\n   Each block should include:\n   - Clear explanations, tables and examples relevant to the role's domain\n   - \"Say it like this\" boxes with model answers in the first person, linked\n     to my real projects\n   - A checklist of 2–5 items at the end\n4. A STAR stories block with 6 story outlines built from my real projects,\n   each with a notes box for my own details. Don't invent numbers as facts;\n   mark placeholders clearly.\n5. A mock interview block with [25–30] likely questions. Each question\n   expands to reveal a model answer, and I can mark it \"Confident\" or\n   \"Review\". Add filters: All / Not marked / Review / Confident.\n6. A final block: questions to ask the interviewer, a 30-60-90 day plan, key\n   vocabulary, and a logistics checklist.\n7. Search the web to check anything that changes over time (tool versions,\n   standards, regulations) so nothing is out of date.\n\nPROGRESS TRACKING\n- Sticky header with an overall progress bar, weighted by each block's minutes,\n  showing \"% · Xh Ym of [N]h\"\n- Left sidebar listing every block with its own % and a tick when complete\n- Per-block progress bar, a \"Start N-min timer\" button (one countdown timer in\n  the header with Pause/Stop) and a \"Mark block complete\" button\n- Ticks, notes and mock-question marks save to localStorage (wrapped in\n  try/catch), with Export/Import progress as a JSON file and a two-click Reset\n\nFLUORESCENT HIGHLIGHTER\n- Select any text and a small pop-up palette appears with 5 neon colours\n  (yellow, green, pink, orange, blue); pressing H also highlights the selection\n- \"Pen\" mode button: anything I select is highlighted straight away, with a\n  highlighter-shaped cursor. Clicking a highlight erases it. Esc exits.\n- With pen mode off, clicking a highlight lets me change its colour or delete it\n- Highlights look like a real marker (soft gradient edges), work across\n  multiple paragraphs, merge when they overlap, and save across reloads. Store\n  each one as block index + text offsets so it can be reapplied.\n- \"★ My highlights\" side panel: all highlights grouped by block; click one to\n  scroll to it and make it glow, delete individually, \"Copy all\", \"Clear all\"\n- \"Focus\" mode: fade all text except my highlights for quick revision\n- Selecting text inside an expandable question or checklist label must not\n  toggle it\n- Highlights are included in Export/Import and show when printed\n\nDESIGN\nClean, readable, professional (calm colours, good spacing), responsive on\nmobile, print-friendly (answers expanded, controls hidden), UK/US English to\nmatch the role. Test it in a headless browser before sending, and deliver it\nas an .html file.";
+
 const blobs = `<div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>`;
 const plusSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
 const homeSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>`;
+const promptSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>`;
+const copySvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`;
 const arrowSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 const head = (title, css = "") =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2dd4a7"><title>${esc(title)}</title>${FONT}<style>${baseCss}${css}</style></head>`;
@@ -152,7 +156,7 @@ function indexPage(meta) {
     .map((p) => `<li><span class="n">${p.n}</span><a href="/${p.n}.html">${esc(p.title)}</a><span class="url">/${p.n}.html</span><span class="arrow">${arrowSvg}</span></li>`)
     .join("");
   return `${head(name)}<body>${blobs}
-${nav(`<a class="pill primary" href="/admin">${plusSvg}Admin</a><a class="pill" href="/logout">Log out</a>`)}
+${nav(`<a class="pill" href="/prompt">${promptSvg}Prompt</a><a class="pill primary" href="/admin">${plusSvg}Admin</a><a class="pill" href="/logout">Log out</a>`)}
 <main>
   <span class="count">${pages.length} page${pages.length === 1 ? "" : "s"} published</span>
   <h1><span class="grad-text">${esc(name)}</span></h1>
@@ -211,6 +215,48 @@ function loginPage(error = "") {
 </form></body></html>`;
 }
 
+function promptPage() {
+  const name = SITE_NAME();
+  const shown = esc(INTERVIEW_PROMPT).replace(/\[[^\]\n]+\]/g, (m) => `<span class="ph">${m}</span>`);
+  return `${head(`Prompt · ${name}`, `
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#f0fdf8,#eff9ff);border-radius:var(--radius) var(--radius) 0 0}
+  .bar .t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--teal)}
+  .box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  pre{margin:0;padding:22px 24px;white-space:pre-wrap;word-wrap:break-word;font:13.5px/1.7 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--ink);max-height:none}
+  .ph{background:#fef9c3;color:#854d0e;border-radius:4px;padding:1px 3px}
+  .copy{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:9px 18px;background:var(--grad);color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 20px -10px rgba(15,155,142,.8);transition:.15s}
+  .copy:hover{transform:translateY(-1px);filter:saturate(1.1)}
+  .copy.done{background:var(--teal)}
+  .tip{color:var(--mut);font-size:14px;margin:14px 2px 0}
+  .tip .ph{font-family:"JetBrains Mono",monospace;font-size:12.5px}
+  @media (max-width:600px){pre{padding:16px;font-size:12.5px}}
+`)}<body>${blobs}
+${nav(`<a class="pill" href="/">${homeSvg}Home</a><a class="pill primary" href="/admin">${plusSvg}Admin</a><a class="pill" href="/logout">Log out</a>`)}
+<main>
+  <h1>Interview prep <span class="grad-text">prompt</span></h1>
+  <p class="sub">Copy this, fill in the highlighted placeholders, and attach the JD and your resume.</p>
+  <div class="box">
+    <div class="bar"><span class="t">${promptSvg}Prompt</span><button class="copy" id="copy" type="button">${copySvg}<span>Copy</span></button></div>
+    <pre id="prompt">${shown}</pre>
+  </div>
+  <p class="tip">Placeholders to replace: <span class="ph">[ROLE]</span> <span class="ph">[COMPANY / INDUSTRY, if known]</span> <span class="ph">[DATE]</span> <span class="ph">[N HOURS]</span> <span class="ph">[25–30]</span> <span class="ph">[N]</span></p>
+</main>
+<script>
+const text=${JSON.stringify(INTERVIEW_PROMPT).replace(/</g, "\\u003c")};
+const btn=document.getElementById('copy'),label=btn.querySelector('span');
+btn.addEventListener('click',async()=>{
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch{
+    try{const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch{}
+  }
+  label.textContent=ok?'Copied!':'Press Ctrl+C';btn.classList.toggle('done',ok);
+  if(!ok){const r=document.createRange();r.selectNodeContents(document.getElementById('prompt'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+  setTimeout(()=>{label.textContent='Copy';btn.classList.remove('done')},2000);
+});
+</script>
+</body></html>`;
+}
+
 function adminPage() {
   const name = SITE_NAME();
   return `${head(`Admin · ${name}`, `
@@ -224,7 +270,7 @@ function adminPage() {
   .del{position:relative;z-index:1;border:1px solid #fdd5cf;background:#fff;border-radius:999px;padding:5px 14px;color:var(--coral);font-size:13px;font-weight:600;flex:none}
   .del:hover{background:#fff1ef}
 `)}<body>${blobs}
-${nav(`<a class="pill" href="/">${homeSvg}Home</a><a class="pill" href="/logout">Log out</a>`)}
+${nav(`<a class="pill" href="/">${homeSvg}Home</a><a class="pill" href="/prompt">${promptSvg}Prompt</a><a class="pill" href="/logout">Log out</a>`)}
 <main>
 <h1>Publish a <span class="grad-text">page</span></h1><p class="sub">Drop standalone .html files (max ~5 MB each). Each one gets the next number.</p>
 <div id="drop"><div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><strong>Drop .html files here</strong>or <label>browse your computer<input id="pick" type="file" accept=".html,.htm,text/html" multiple hidden></label></div>
@@ -298,6 +344,11 @@ export default async (req) => {
 
     if (p === "/logout") return redirect("/login", { "Set-Cookie": clearCookie });
 
+    if (p === "/prompt" && req.method === "GET") {
+      if (!(await isAdmin(req))) return redirect("/login");
+      return html(promptPage(), 200, { "Cache-Control": "no-store" });
+    }
+
     if (p === "/admin") {
       if (!(await isAdmin(req))) return redirect("/login");
       return html(adminPage(), 200, { "Cache-Control": "no-store" });
@@ -344,5 +395,5 @@ export default async (req) => {
 };
 
 export const config = {
-  path: ["/", "/index.html", "/admin", "/login", "/logout", "/api/pages", "/api/pages/*", "/*.html"],
+  path: ["/", "/index.html", "/admin", "/prompt", "/login", "/logout", "/api/pages", "/api/pages/*", "/*.html"],
 };
