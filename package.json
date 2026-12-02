@@ -1,0 +1,13 @@
+{
+  "name": "tmsbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Drop standalone HTML files as admin; published as /1.html, /2.html, ... (Netlify)",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}
